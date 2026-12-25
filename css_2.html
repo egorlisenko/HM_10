@@ -1,0 +1,733 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CSS-анімація (частина 2) — Інтерактивна презентація</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Шрифти Inter та JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <!-- Іконки Font Awesome -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <style>
+    /* Глибока темна фіолетово-синьо-зелена основа */
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #070914;
+      background-image:
+        radial-gradient(circle at 12% 18%, rgba(139, 92, 246, 0.16) 0%, transparent 40%),
+        radial-gradient(circle at 88% 22%, rgba(59, 130, 246, 0.15) 0%, transparent 42%),
+        radial-gradient(circle at 50% 92%, rgba(16, 185, 129, 0.14) 0%, transparent 45%);
+      color: #cbd5e1;
+      overflow-x: hidden;
+    }
+
+    code, pre {
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    /* Темна картка слайда з неоновою рамкою */
+    .slide-shell {
+      background: linear-gradient(155deg, rgba(13, 17, 36, 0.96) 0%, rgba(10, 14, 30, 0.98) 60%, rgba(9, 20, 28, 0.96) 100%);
+      border: 1px solid rgba(139, 92, 246, 0.28);
+      box-shadow:
+        0 25px 60px -15px rgba(0, 0, 0, 0.8),
+        0 0 0 1px rgba(59, 130, 246, 0.1) inset,
+        0 0 42px -18px rgba(16, 185, 129, 0.22);
+      backdrop-filter: blur(12px);
+    }
+
+    /* Екстра-темний блок коду (#060812) */
+    .code-card {
+      background-color: #060812;
+      border: 1px solid rgba(59, 130, 246, 0.26);
+      box-shadow:
+        0 14px 32px rgba(0, 0, 0, 0.65),
+        0 0 0 1px rgba(139, 92, 246, 0.12) inset;
+    }
+
+    .code-header {
+      background: linear-gradient(90deg, rgba(139, 92, 246, 0.18) 0%, rgba(59, 130, 246, 0.16) 55%, rgba(16, 185, 129, 0.14) 100%);
+      border-bottom: 1px solid rgba(139, 92, 246, 0.24);
+    }
+
+    /* Кольори підсвітки синтаксису */
+    .syn-sel { color: #34d399; } /* селектори — смарагдово-зелений */
+    .syn-prop { color: #60a5fa; } /* властивості — блакитний */
+    .syn-val { color: #c084fc; } /* значення та ключові слова — фіолетовий */
+    .syn-com { color: #64748b; } /* коментарі — приглушений сірий */
+
+    /* Перемикання слайдів */
+    .slide {
+      display: none;
+      opacity: 0;
+      transform: translateY(10px);
+      transition: opacity 0.28s ease, transform 0.28s ease;
+    }
+
+    .slide.active {
+      display: flex;
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* Темний скролбар у коді */
+    pre::-webkit-scrollbar {
+      height: 8px;
+      width: 8px;
+    }
+    pre::-webkit-scrollbar-track {
+      background: #060812;
+      border-radius: 6px;
+    }
+    pre::-webkit-scrollbar-thumb {
+      background: linear-gradient(90deg, #8b5cf6, #3b82f6, #10b981);
+      border-radius: 6px;
+    }
+
+    /* ===== Живе демо на слайді 13: Hover grayscale -> color ===== */
+    .demo-photo-box {
+      overflow: hidden;
+      border-radius: 14px;
+      border: 1px solid rgba(139, 92, 246, 0.35);
+      background: #060812;
+    }
+    .demo-photo-art {
+      filter: grayscale(100%);
+      transition: filter 0.5s ease, transform 0.5s ease;
+      background:
+        radial-gradient(circle at 25% 30%, #c084fc 0%, transparent 45%),
+        radial-gradient(circle at 75% 70%, #34d399 0%, transparent 50%),
+        linear-gradient(135deg, #4f46e5 0%, #0ea5e9 55%, #10b981 100%);
+    }
+    .demo-photo-box:hover .demo-photo-art {
+      filter: grayscale(0%);
+      transform: scale(1.04);
+    }
+
+    /* ===== Живе демо на слайді 13: 4-слайдова CSS-карусель ===== */
+    .demo-slider {
+      position: relative;
+      overflow: hidden;
+      height: 196px;
+      border-radius: 14px;
+      border: 1px solid rgba(59, 130, 246, 0.35);
+      background: #060812;
+      transition: border-color 0.35s ease, box-shadow 0.35s ease, transform 0.35s ease;
+    }
+    .demo-slider:hover {
+      border-color: rgba(16, 185, 129, 0.7);
+      box-shadow: 0 0 28px rgba(16, 185, 129, 0.25), 0 0 18px rgba(139, 92, 246, 0.22);
+      transform: scale(1.015);
+    }
+    .demo-slide-item {
+      position: absolute;
+      inset: 0;
+      opacity: 0;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      padding: 18px;
+      animation: demoFade 12s infinite;
+    }
+    .demo-slider:hover .demo-slide-item {
+      animation-play-state: paused;
+    }
+    .demo-slide-item:nth-child(1) {
+      animation-delay: 0s;
+      background: linear-gradient(135deg, #312e81 0%, #6d28d9 50%, #1e40af 100%);
+    }
+    .demo-slide-item:nth-child(2) {
+      animation-delay: 3s;
+      background: linear-gradient(135deg, #0c4a6e 0%, #2563eb 55%, #0d9488 100%);
+    }
+    .demo-slide-item:nth-child(3) {
+      animation-delay: 6s;
+      background: linear-gradient(135deg, #064e3b 0%, #059669 55%, #2563eb 100%);
+    }
+    .demo-slide-item:nth-child(4) {
+      animation-delay: 9s;
+      background: linear-gradient(135deg, #4c1d95 0%, #1d4ed8 50%, #10b981 100%);
+    }
+
+    @keyframes demoFade {
+      0%   { opacity: 0; }
+      6%   { opacity: 1; }
+      25%  { opacity: 1; }
+      31%  { opacity: 0; }
+      100% { opacity: 0; }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col justify-between selection:bg-violet-500 selection:text-white">
+
+  <!-- Верхній фіолетово-синьо-зелений прогрес-бар -->
+  <div class="fixed top-0 left-0 w-full h-1.5 bg-[#060812] z-50">
+    <div id="progressBar" class="h-full bg-gradient-to-r from-[#8b5cf6] via-[#3b82f6] to-[#10b981] transition-all duration-300" style="width: 7.69%;"></div>
+  </div>
+
+  <!-- Верхня панель -->
+  <header class="w-full max-w-6xl mx-auto px-4 sm:px-6 pt-6 pb-2 flex items-center justify-between">
+    <div class="flex items-center gap-3">
+      <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-violet-500/25 via-blue-500/20 to-emerald-500/25 border border-violet-400/35 flex items-center justify-center text-emerald-300">
+        <i class="fa-solid fa-images"></i>
+      </div>
+      <span class="font-semibold text-sm sm:text-base tracking-tight text-[#f1f5f9]">CSS-анімація (частина 2)</span>
+    </div>
+    <span id="slideCounter" class="text-xs sm:text-sm font-mono bg-[#060812] border border-violet-500/35 text-emerald-300 px-3 py-1.5 rounded-lg">
+      1 / 13
+    </span>
+  </header>
+
+  <!-- Основна область слайдів -->
+  <main class="flex-1 w-full max-w-6xl mx-auto px-4 sm:px-6 py-4 sm:py-6 flex items-center justify-center">
+    <div class="slide-shell w-full rounded-2xl p-6 sm:p-10 md:p-12 min-h-[520px] sm:min-h-[560px] flex flex-col justify-center relative overflow-hidden">
+
+      <!-- СЛАЙД 1: Титульний -->
+      <section class="slide active flex-col justify-center h-full relative z-10" data-slide="1">
+        <div class="inline-flex items-center gap-2 self-start px-3.5 py-1.5 rounded-full bg-gradient-to-r from-violet-500/20 via-blue-500/20 to-emerald-500/20 border border-violet-400/35 text-sky-300 text-xs sm:text-sm font-semibold uppercase tracking-wider mb-6">
+          <i class="fa-solid fa-wand-magic-sparkles text-emerald-400"></i> WEB Art • Домашнє завдання
+        </div>
+        <h1 class="text-4xl sm:text-6xl font-extrabold leading-tight max-w-4xl mb-5 bg-gradient-to-r from-[#f1f5f9] via-[#60a5fa] to-[#34d399] bg-clip-text text-transparent">
+          CSS-анімація (частина 2)
+        </h1>
+        <p class="text-lg sm:text-2xl text-[#cbd5e1] max-w-3xl leading-relaxed mb-8">
+          Ефект наведення та карусель на CSS за допомогою
+          <code class="text-[#c084fc] bg-[#060812] border border-violet-500/35 px-2 py-0.5 rounded-md text-base sm:text-xl">filter</code>,
+          <code class="text-[#60a5fa] bg-[#060812] border border-blue-500/35 px-2 py-0.5 rounded-md text-base sm:text-xl">transition</code>,
+          <code class="text-[#c084fc] bg-[#060812] border border-violet-500/35 px-2 py-0.5 rounded-md text-base sm:text-xl">@keyframes</code>
+          і
+          <code class="text-[#34d399] bg-[#060812] border border-emerald-500/35 px-2 py-0.5 rounded-md text-base sm:text-xl">animation-delay</code>
+        </p>
+        <div class="w-28 h-1.5 bg-gradient-to-r from-[#8b5cf6] via-[#3b82f6] to-[#10b981] rounded-full mb-8"></div>
+        <p class="text-sm text-slate-400 flex flex-wrap items-center gap-2">
+          <i class="fa-regular fa-keyboard text-sky-400"></i> Навігація: кнопки нижче або стрілки
+          <kbd class="px-2 py-0.5 bg-[#060812] border border-violet-500/40 rounded text-slate-200">←</kbd>
+          <kbd class="px-2 py-0.5 bg-[#060812] border border-emerald-500/40 rounded text-slate-200">→</kbd>
+        </p>
+      </section>
+
+      <!-- СЛАЙД 2: Мета та інструментарій -->
+      <section class="slide flex-col justify-center h-full relative z-10" data-slide="2">
+        <h2 class="text-2xl sm:text-4xl font-bold text-[#f1f5f9] mb-2">Мета роботи та інструментарій</h2>
+        <p class="text-slate-400 text-sm sm:text-base mb-8">Що ми закріпимо та які сервіси використаємо</p>
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+          <div class="bg-[#060812]/80 border border-violet-500/30 rounded-xl p-6 hover:border-violet-400/60 transition">
+            <div class="w-12 h-12 rounded-xl bg-violet-500/20 border border-violet-400/30 text-violet-300 flex items-center justify-center text-xl mb-4">
+              <i class="fa-solid fa-bullseye"></i>
+            </div>
+            <h3 class="text-xl font-bold text-[#f1f5f9] mb-2">Мета роботи</h3>
+            <p class="text-[#cbd5e1] text-sm sm:text-base leading-relaxed">
+              Закріпити вміння створювати ефект наведення та карусель на CSS.
+            </p>
+          </div>
+          <div class="bg-[#060812]/80 border border-blue-500/30 rounded-xl p-6 hover:border-blue-400/60 transition">
+            <div class="w-12 h-12 rounded-xl bg-blue-500/20 border border-blue-400/30 text-sky-300 flex items-center justify-center text-xl mb-4">
+              <i class="fa-solid fa-code"></i>
+            </div>
+            <h3 class="text-xl font-bold text-[#f1f5f9] mb-2">CodePen</h3>
+            <p class="text-[#cbd5e1] text-sm sm:text-base leading-relaxed">
+              Онлайн-редактор (відкриваємо проєкт із заняття 9).
+            </p>
+          </div>
+          <div class="bg-[#060812]/80 border border-emerald-500/30 rounded-xl p-6 hover:border-emerald-400/60 transition">
+            <div class="w-12 h-12 rounded-xl bg-emerald-500/20 border border-emerald-400/30 text-emerald-300 flex items-center justify-center text-xl mb-4">
+              <i class="fa-solid fa-cloud-arrow-up"></i>
+            </div>
+            <h3 class="text-xl font-bold text-[#f1f5f9] mb-2">Postimages</h3>
+            <p class="text-[#cbd5e1] text-sm sm:text-base leading-relaxed">
+              Хостинг для завантаження зображень та отримання прямих посилань.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <!-- СЛАЙД 3: Розділювач Junior -->
+      <section class="slide flex-col justify-center items-start h-full relative z-10" data-slide="3">
+        <span class="px-3.5 py-1 rounded-full bg-violet-500/20 border border-violet-400/40 text-violet-300 font-mono text-xs sm:text-sm font-bold uppercase tracking-widest mb-4">
+          Рівень 1
+        </span>
+        <h2 class="text-5xl sm:text-6xl font-extrabold text-[#f1f5f9] mb-4">Junior</h2>
+        <p class="text-xl sm:text-2xl text-[#cbd5e1] max-w-2xl mb-8">
+          Ефект наведення для фото — плавний перехід із чорно-білого у кольорове зображення.
+        </p>
+        <div class="w-24 h-1.5 bg-gradient-to-r from-[#8b5cf6] to-[#3b82f6] rounded-full"></div>
+      </section>
+
+      <!-- СЛАЙД 4: Junior (завдання) -->
+      <section class="slide flex-col justify-center h-full relative z-10" data-slide="4">
+        <div class="flex items-center gap-3 mb-2">
+          <span class="px-2.5 py-1 rounded-md bg-violet-500/25 border border-violet-400/35 text-violet-300 text-xs font-bold uppercase">Junior</span>
+          <h2 class="text-2xl sm:text-3xl font-bold text-[#f1f5f9]">Завдання рівня</h2>
+        </div>
+        <p class="text-slate-400 text-sm sm:text-base mb-6">Виконайте 4 кроки для ефекту наведення:</p>
+        <ol class="space-y-3.5">
+          <li class="flex items-start gap-4 bg-[#060812]/80 border border-violet-500/25 rounded-xl p-4 sm:p-5">
+            <span class="w-8 h-8 shrink-0 rounded-lg bg-gradient-to-br from-violet-500 to-blue-500 text-white font-bold flex items-center justify-center">1</span>
+            <p class="text-[#cbd5e1] text-base sm:text-lg"><code class="text-[#34d399] bg-[#0d1124] border border-emerald-500/30 px-2 py-0.5 rounded">.photo img</code>: задати <code class="text-[#c084fc] bg-[#0d1124] border border-violet-500/30 px-2 py-0.5 rounded">filter: grayscale(100%)</code> і <code class="text-[#60a5fa] bg-[#0d1124] border border-blue-500/30 px-2 py-0.5 rounded">transition</code>;</p>
+          </li>
+          <li class="flex items-start gap-4 bg-[#060812]/80 border border-violet-500/25 rounded-xl p-4 sm:p-5">
+            <span class="w-8 h-8 shrink-0 rounded-lg bg-gradient-to-br from-violet-500 to-blue-500 text-white font-bold flex items-center justify-center">2</span>
+            <p class="text-[#cbd5e1] text-base sm:text-lg"><code class="text-[#34d399] bg-[#0d1124] border border-emerald-500/30 px-2 py-0.5 rounded">.photo:hover img</code>: задати <code class="text-[#c084fc] bg-[#0d1124] border border-violet-500/30 px-2 py-0.5 rounded">filter: grayscale(0%)</code>;</p>
+          </li>
+          <li class="flex items-start gap-4 bg-[#060812]/80 border border-violet-500/25 rounded-xl p-4 sm:p-5">
+            <span class="w-8 h-8 shrink-0 rounded-lg bg-gradient-to-br from-violet-500 to-blue-500 text-white font-bold flex items-center justify-center">3</span>
+            <p class="text-[#cbd5e1] text-base sm:text-lg">Перевірити плавність переходу у CodePen;</p>
+          </li>
+          <li class="flex items-start gap-4 bg-[#060812]/80 border border-violet-500/25 rounded-xl p-4 sm:p-5">
+            <span class="w-8 h-8 shrink-0 rounded-lg bg-gradient-to-br from-violet-500 to-blue-500 text-white font-bold flex items-center justify-center">4</span>
+            <p class="text-[#cbd5e1] text-base sm:text-lg">Додати до коментаря посилання на Pen.</p>
+          </li>
+        </ol>
+      </section>
+
+      <!-- СЛАЙД 5: Junior (код) -->
+      <section class="slide flex-col justify-center h-full relative z-10" data-slide="5">
+        <div class="flex items-center gap-3 mb-2">
+          <span class="px-2.5 py-1 rounded-md bg-violet-500/25 border border-violet-400/35 text-violet-300 text-xs font-bold uppercase">Junior</span>
+          <h2 class="text-2xl sm:text-3xl font-bold text-[#f1f5f9]">Приклад коду</h2>
+        </div>
+        <p class="text-slate-400 text-sm sm:text-base mb-5">Структура HTML і стилі плавного переходу при наведенні:</p>
+
+        <div class="space-y-4">
+          <!-- HTML -->
+          <div class="code-card rounded-xl overflow-hidden">
+            <div class="code-header flex items-center justify-between px-4 py-2">
+              <span class="inline-flex items-center gap-2 px-2.5 py-0.5 rounded-md bg-violet-500/20 border border-violet-400/30 text-violet-300 text-xs font-bold uppercase tracking-wider">
+                <i class="fa-brands fa-html5"></i> HTML
+              </span>
+              <button onclick="copyCode(this)" class="copy-btn inline-flex items-center gap-1.5 text-xs font-medium text-slate-200 hover:text-white bg-[#0d1124] hover:bg-violet-600/40 border border-violet-500/35 px-3 py-1 rounded-lg transition cursor-pointer">
+                <i class="fa-regular fa-copy"></i> <span>Копіювати код</span>
+              </button>
+            </div>
+            <pre class="p-4 text-xs sm:text-sm overflow-x-auto leading-relaxed"><code>&lt;<span class="syn-sel">div</span> <span class="syn-prop">class</span>=<span class="syn-val">"photo"</span>&gt;
+  &lt;<span class="syn-sel">img</span> <span class="syn-prop">src</span>=<span class="syn-val">"https://i.postimg.cc/your-photo.jpg"</span> <span class="syn-prop">alt</span>=<span class="syn-val">"Фото"</span>&gt;
+&lt;/<span class="syn-sel">div</span>&gt;</code></pre>
+          </div>
+
+          <!-- CSS -->
+          <div class="code-card rounded-xl overflow-hidden">
+            <div class="code-header flex items-center justify-between px-4 py-2">
+              <span class="inline-flex items-center gap-2 px-2.5 py-0.5 rounded-md bg-blue-500/20 border border-blue-400/30 text-sky-300 text-xs font-bold uppercase tracking-wider">
+                <i class="fa-brands fa-css3-alt"></i> CSS
+              </span>
+              <button onclick="copyCode(this)" class="copy-btn inline-flex items-center gap-1.5 text-xs font-medium text-slate-200 hover:text-white bg-[#0d1124] hover:bg-violet-600/40 border border-violet-500/35 px-3 py-1 rounded-lg transition cursor-pointer">
+                <i class="fa-regular fa-copy"></i> <span>Копіювати код</span>
+              </button>
+            </div>
+            <pre class="p-4 text-xs sm:text-sm overflow-x-auto leading-relaxed"><code><span class="syn-sel">.photo img</span> {
+  <span class="syn-prop">filter</span>: <span class="syn-val">grayscale(100%)</span>;
+  <span class="syn-prop">transition</span>: <span class="syn-val">filter 0.5s ease</span>;
+}
+
+<span class="syn-sel">.photo:hover img</span> {
+  <span class="syn-prop">filter</span>: <span class="syn-val">grayscale(0%)</span>;
+}</code></pre>
+          </div>
+        </div>
+      </section>
+
+      <!-- СЛАЙД 6: Розділювач Middle -->
+      <section class="slide flex-col justify-center items-start h-full relative z-10" data-slide="6">
+        <span class="px-3.5 py-1 rounded-full bg-blue-500/20 border border-blue-400/40 text-sky-300 font-mono text-xs sm:text-sm font-bold uppercase tracking-widest mb-4">
+          Рівень 2
+        </span>
+        <h2 class="text-5xl sm:text-6xl font-extrabold text-[#f1f5f9] mb-4">Middle</h2>
+        <p class="text-xl sm:text-2xl text-[#cbd5e1] max-w-2xl mb-8">
+          Карусель із трьох слайдів — автоматична зміна зображень через <code class="text-[#c084fc]">@keyframes fade</code>.
+        </p>
+        <div class="w-24 h-1.5 bg-gradient-to-r from-[#3b82f6] to-[#10b981] rounded-full"></div>
+      </section>
+
+      <!-- СЛАЙД 7: Middle (завдання) -->
+      <section class="slide flex-col justify-center h-full relative z-10" data-slide="7">
+        <div class="flex items-center gap-3 mb-2">
+          <span class="px-2.5 py-1 rounded-md bg-blue-500/25 border border-blue-400/35 text-sky-300 text-xs font-bold uppercase">Middle</span>
+          <h2 class="text-2xl sm:text-3xl font-bold text-[#f1f5f9]">Завдання рівня</h2>
+        </div>
+        <p class="text-slate-400 text-sm sm:text-base mb-6">Усе з рівня Junior, а також:</p>
+        <ol class="space-y-3.5">
+          <li class="flex items-start gap-4 bg-[#060812]/80 border border-blue-500/25 rounded-xl p-4 sm:p-5">
+            <span class="w-8 h-8 shrink-0 rounded-lg bg-gradient-to-br from-blue-500 to-emerald-500 text-white font-bold flex items-center justify-center">1</span>
+            <p class="text-[#cbd5e1] text-base sm:text-lg">Створити <code class="text-[#34d399] bg-[#0d1124] border border-emerald-500/30 px-2 py-0.5 rounded">.slider</code> з <code class="text-[#c084fc] bg-[#0d1124] border border-violet-500/30 px-2 py-0.5 rounded">position: relative</code> і <code class="text-[#c084fc] bg-[#0d1124] border border-violet-500/30 px-2 py-0.5 rounded">overflow: hidden</code>;</p>
+          </li>
+          <li class="flex items-start gap-4 bg-[#060812]/80 border border-blue-500/25 rounded-xl p-4 sm:p-5">
+            <span class="w-8 h-8 shrink-0 rounded-lg bg-gradient-to-br from-blue-500 to-emerald-500 text-white font-bold flex items-center justify-center">2</span>
+            <p class="text-[#cbd5e1] text-base sm:text-lg">Накласти три зображення через <code class="text-[#60a5fa] bg-[#0d1124] border border-blue-500/30 px-2 py-0.5 rounded">position: absolute</code>;</p>
+          </li>
+          <li class="flex items-start gap-4 bg-[#060812]/80 border border-blue-500/25 rounded-xl p-4 sm:p-5">
+            <span class="w-8 h-8 shrink-0 rounded-lg bg-gradient-to-br from-blue-500 to-emerald-500 text-white font-bold flex items-center justify-center">3</span>
+            <p class="text-[#cbd5e1] text-base sm:text-lg">Написати <code class="text-[#c084fc] bg-[#0d1124] border border-violet-500/30 px-2 py-0.5 rounded">@keyframes fade</code>;</p>
+          </li>
+          <li class="flex items-start gap-4 bg-[#060812]/80 border border-blue-500/25 rounded-xl p-4 sm:p-5">
+            <span class="w-8 h-8 shrink-0 rounded-lg bg-gradient-to-br from-blue-500 to-emerald-500 text-white font-bold flex items-center justify-center">4</span>
+            <p class="text-[#cbd5e1] text-base sm:text-lg">Задати <code class="text-[#60a5fa] bg-[#0d1124] border border-blue-500/30 px-2 py-0.5 rounded">animation-delay</code> для другого і третього слайдів.</p>
+          </li>
+        </ol>
+      </section>
+
+      <!-- СЛАЙД 8: Middle (код) -->
+      <section class="slide flex-col justify-center h-full relative z-10" data-slide="8">
+        <div class="flex items-center gap-3 mb-2">
+          <span class="px-2.5 py-1 rounded-md bg-blue-500/25 border border-blue-400/35 text-sky-300 text-xs font-bold uppercase">Middle</span>
+          <h2 class="text-2xl sm:text-3xl font-bold text-[#f1f5f9]">Приклад коду: 3 слайди (цикл 9s)</h2>
+        </div>
+        <p class="text-slate-400 text-sm sm:text-base mb-4">Затримки <code class="text-[#34d399]">0s</code>, <code class="text-[#60a5fa]">3s</code>, <code class="text-[#c084fc]">6s</code> для плавної зміни зображень:</p>
+
+        <div class="code-card rounded-xl overflow-hidden">
+          <div class="code-header flex items-center justify-between px-4 py-2">
+            <span class="inline-flex items-center gap-2 px-2.5 py-0.5 rounded-md bg-blue-500/20 border border-blue-400/30 text-sky-300 text-xs font-bold uppercase tracking-wider">
+              <i class="fa-brands fa-css3-alt"></i> CSS
+            </span>
+            <button onclick="copyCode(this)" class="copy-btn inline-flex items-center gap-1.5 text-xs font-medium text-slate-200 hover:text-white bg-[#0d1124] hover:bg-violet-600/40 border border-violet-500/35 px-3 py-1 rounded-lg transition cursor-pointer">
+              <i class="fa-regular fa-copy"></i> <span>Копіювати код</span>
+            </button>
+          </div>
+          <pre class="p-4 text-xs sm:text-sm overflow-x-auto leading-relaxed"><code><span class="syn-sel">.slider</span> {
+  <span class="syn-prop">position</span>: <span class="syn-val">relative</span>;
+  <span class="syn-prop">overflow</span>: <span class="syn-val">hidden</span>;
+  <span class="syn-prop">height</span>: <span class="syn-val">320px</span>;
+}
+
+<span class="syn-sel">.slider img</span> {
+  <span class="syn-prop">position</span>: <span class="syn-val">absolute</span>;
+  <span class="syn-prop">inset</span>: <span class="syn-val">0</span>;
+  <span class="syn-prop">width</span>: <span class="syn-val">100%</span>;
+  <span class="syn-prop">height</span>: <span class="syn-val">100%</span>;
+  <span class="syn-prop">object-fit</span>: <span class="syn-val">cover</span>;
+  <span class="syn-prop">opacity</span>: <span class="syn-val">0</span>;
+  <span class="syn-prop">animation</span>: <span class="syn-val">fade 9s infinite</span>;
+}
+
+<span class="syn-sel">.slider img:nth-child(1)</span> { <span class="syn-prop">animation-delay</span>: <span class="syn-val">0s</span>; }
+<span class="syn-sel">.slider img:nth-child(2)</span> { <span class="syn-prop">animation-delay</span>: <span class="syn-val">3s</span>; }
+<span class="syn-sel">.slider img:nth-child(3)</span> { <span class="syn-prop">animation-delay</span>: <span class="syn-val">6s</span>; }
+
+<span class="syn-val">@keyframes</span> <span class="syn-sel">fade</span> {
+  <span class="syn-val">0%</span>, <span class="syn-val">100%</span> { <span class="syn-prop">opacity</span>: <span class="syn-val">0</span>; }
+  <span class="syn-val">8%</span>, <span class="syn-val">33%</span>  { <span class="syn-prop">opacity</span>: <span class="syn-val">1</span>; }
+  <span class="syn-val">41%</span>      { <span class="syn-prop">opacity</span>: <span class="syn-val">0</span>; }
+}</code></pre>
+        </div>
+      </section>
+
+      <!-- СЛАЙД 9: Розділювач Senior -->
+      <section class="slide flex-col justify-center items-start h-full relative z-10" data-slide="9">
+        <span class="px-3.5 py-1 rounded-full bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 font-mono text-xs sm:text-sm font-bold uppercase tracking-widest mb-4">
+          Рівень 3
+        </span>
+        <h2 class="text-5xl sm:text-6xl font-extrabold text-[#f1f5f9] mb-4">Senior</h2>
+        <p class="text-xl sm:text-2xl text-[#cbd5e1] max-w-2xl mb-8">
+          Власна карусель — 4 слайди, ШІ-зображення, підписи та інтерактивний hover-ефект.
+        </p>
+        <div class="w-24 h-1.5 bg-gradient-to-r from-[#10b981] via-[#3b82f6] to-[#8b5cf6] rounded-full"></div>
+      </section>
+
+      <!-- СЛАЙД 10: Senior (завдання) -->
+      <section class="slide flex-col justify-center h-full relative z-10" data-slide="10">
+        <div class="flex items-center gap-3 mb-2">
+          <span class="px-2.5 py-1 rounded-md bg-emerald-500/25 border border-emerald-400/35 text-emerald-300 text-xs font-bold uppercase">Senior</span>
+          <h2 class="text-2xl sm:text-3xl font-bold text-[#f1f5f9]">Завдання рівня</h2>
+        </div>
+        <p class="text-slate-400 text-sm sm:text-base mb-6">Усе з рівня Middle, а також:</p>
+        <ol class="space-y-3.5">
+          <li class="flex items-start gap-4 bg-[#060812]/80 border border-emerald-500/25 rounded-xl p-4 sm:p-5">
+            <span class="w-8 h-8 shrink-0 rounded-lg bg-gradient-to-br from-emerald-500 via-blue-500 to-violet-500 text-white font-bold flex items-center justify-center">1</span>
+            <p class="text-[#cbd5e1] text-base sm:text-lg">Додати четвертий слайд і змінити час циклу (наприклад, <code class="text-[#c084fc] bg-[#0d1124] border border-violet-500/30 px-2 py-0.5 rounded">12s</code>);</p>
+          </li>
+          <li class="flex items-start gap-4 bg-[#060812]/80 border border-emerald-500/25 rounded-xl p-4 sm:p-5">
+            <span class="w-8 h-8 shrink-0 rounded-lg bg-gradient-to-br from-emerald-500 via-blue-500 to-violet-500 text-white font-bold flex items-center justify-center">2</span>
+            <p class="text-[#cbd5e1] text-base sm:text-lg">Використати власні зображення, згенеровані у ШІ;</p>
+          </li>
+          <li class="flex items-start gap-4 bg-[#060812]/80 border border-emerald-500/25 rounded-xl p-4 sm:p-5">
+            <span class="w-8 h-8 shrink-0 rounded-lg bg-gradient-to-br from-emerald-500 via-blue-500 to-violet-500 text-white font-bold flex items-center justify-center">3</span>
+            <p class="text-[#cbd5e1] text-base sm:text-lg">Додати підписи до слайдів (<code class="text-[#34d399] bg-[#0d1124] border border-emerald-500/30 px-2 py-0.5 rounded">.slide-caption</code>);</p>
+          </li>
+          <li class="flex items-start gap-4 bg-[#060812]/80 border border-emerald-500/25 rounded-xl p-4 sm:p-5">
+            <span class="w-8 h-8 shrink-0 rounded-lg bg-gradient-to-br from-emerald-500 via-blue-500 to-violet-500 text-white font-bold flex items-center justify-center">4</span>
+            <p class="text-[#cbd5e1] text-base sm:text-lg">Додати ефект при наведенні на слайдер (пауза анімації та масштаб).</p>
+          </li>
+        </ol>
+      </section>
+
+      <!-- СЛАЙД 11: Senior (код) -->
+      <section class="slide flex-col justify-center h-full relative z-10" data-slide="11">
+        <div class="flex items-center gap-3 mb-2">
+          <span class="px-2.5 py-1 rounded-md bg-emerald-500/25 border border-emerald-400/35 text-emerald-300 text-xs font-bold uppercase">Senior</span>
+          <h2 class="text-2xl sm:text-3xl font-bold text-[#f1f5f9]">4 слайди, підписи та hover</h2>
+        </div>
+        <p class="text-slate-400 text-sm sm:text-base mb-4">Два блоки CSS поруч — цикл <code class="text-[#c084fc]">12s</code> і стилізація підписів із паузою при наведенні:</p>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <!-- Блок 1: 4-слайдовий цикл -->
+          <div class="code-card rounded-xl overflow-hidden flex flex-col">
+            <div class="code-header flex items-center justify-between px-4 py-2">
+              <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md bg-violet-500/20 border border-violet-400/30 text-violet-300 text-xs font-bold uppercase">
+                <i class="fa-brands fa-css3-alt"></i> CSS • 4 слайди (12s)
+              </span>
+              <button onclick="copyCode(this)" class="copy-btn inline-flex items-center gap-1.5 text-xs font-medium text-slate-200 hover:text-white bg-[#0d1124] hover:bg-violet-600/40 border border-violet-500/35 px-2.5 py-1 rounded-lg transition cursor-pointer">
+                <i class="fa-regular fa-copy"></i> <span>Копіювати код</span>
+              </button>
+            </div>
+            <pre class="p-4 text-xs sm:text-sm overflow-x-auto leading-relaxed flex-1"><code><span class="syn-sel">.slider .slide</span> {
+  <span class="syn-prop">position</span>: <span class="syn-val">absolute</span>;
+  <span class="syn-prop">inset</span>: <span class="syn-val">0</span>;
+  <span class="syn-prop">opacity</span>: <span class="syn-val">0</span>;
+  <span class="syn-prop">animation</span>: <span class="syn-val">fade 12s infinite</span>;
+}
+
+<span class="syn-sel">.slide:nth-child(1)</span> { <span class="syn-prop">animation-delay</span>: <span class="syn-val">0s</span>; }
+<span class="syn-sel">.slide:nth-child(2)</span> { <span class="syn-prop">animation-delay</span>: <span class="syn-val">3s</span>; }
+<span class="syn-sel">.slide:nth-child(3)</span> { <span class="syn-prop">animation-delay</span>: <span class="syn-val">6s</span>; }
+<span class="syn-sel">.slide:nth-child(4)</span> { <span class="syn-prop">animation-delay</span>: <span class="syn-val">9s</span>; }</code></pre>
+          </div>
+
+          <!-- Блок 2: підписи та hover -->
+          <div class="code-card rounded-xl overflow-hidden flex flex-col">
+            <div class="code-header flex items-center justify-between px-4 py-2">
+              <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md bg-emerald-500/20 border border-emerald-400/30 text-emerald-300 text-xs font-bold uppercase">
+                <i class="fa-brands fa-css3-alt"></i> CSS • Підпис &amp; Hover
+              </span>
+              <button onclick="copyCode(this)" class="copy-btn inline-flex items-center gap-1.5 text-xs font-medium text-slate-200 hover:text-white bg-[#0d1124] hover:bg-violet-600/40 border border-violet-500/35 px-2.5 py-1 rounded-lg transition cursor-pointer">
+                <i class="fa-regular fa-copy"></i> <span>Копіювати код</span>
+              </button>
+            </div>
+            <pre class="p-4 text-xs sm:text-sm overflow-x-auto leading-relaxed flex-1"><code><span class="syn-sel">.slide-caption</span> {
+  <span class="syn-prop">position</span>: <span class="syn-val">absolute</span>;
+  <span class="syn-prop">bottom</span>: <span class="syn-val">16px</span>;
+  <span class="syn-prop">left</span>: <span class="syn-val">16px</span>;
+  <span class="syn-prop">background</span>: <span class="syn-val">rgba(6, 8, 18, 0.78)</span>;
+  <span class="syn-prop">padding</span>: <span class="syn-val">8px 14px</span>;
+  <span class="syn-prop">border-radius</span>: <span class="syn-val">8px</span>;
+}
+
+<span class="syn-com">/* Пауза та масштаб при наведенні */</span>
+<span class="syn-sel">.slider:hover .slide</span> {
+  <span class="syn-prop">animation-play-state</span>: <span class="syn-val">paused</span>;
+  <span class="syn-prop">transform</span>: <span class="syn-val">scale(1.03)</span>;
+}</code></pre>
+          </div>
+        </div>
+      </section>
+
+      <!-- СЛАЙД 12: Як здати домашнє завдання -->
+      <section class="slide flex-col justify-center h-full relative z-10" data-slide="12">
+        <div class="text-center mb-10">
+          <h2 class="text-3xl sm:text-4xl font-extrabold text-[#f1f5f9] mb-2">Як здати домашнє завдання</h2>
+          <p class="text-slate-400 text-sm sm:text-base">4 прості кроки для відправки проєкту у MyStat</p>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div class="bg-[#060812]/85 border border-violet-500/30 rounded-xl p-6 text-center">
+            <div class="text-3xl font-extrabold text-[#c084fc] font-mono mb-3">01</div>
+            <p class="text-[#cbd5e1] text-sm sm:text-base">У правому верхньому куті CodePen натисніть кнопку <strong class="text-[#f1f5f9]">«Share»</strong>.</p>
+          </div>
+          <div class="bg-[#060812]/85 border border-blue-500/30 rounded-xl p-6 text-center">
+            <div class="text-3xl font-extrabold text-[#60a5fa] font-mono mb-3">02</div>
+            <p class="text-[#cbd5e1] text-sm sm:text-base">Оберіть <strong class="text-[#f1f5f9]">«Copy Link»</strong>.</p>
+          </div>
+          <div class="bg-[#060812]/85 border border-emerald-500/30 rounded-xl p-6 text-center">
+            <div class="text-3xl font-extrabold text-[#34d399] font-mono mb-3">03</div>
+            <p class="text-[#cbd5e1] text-sm sm:text-base">Вставте посилання в коментар до домашнього завдання у <strong class="text-[#f1f5f9]">MyStat</strong>.</p>
+          </div>
+          <div class="bg-[#060812]/85 border border-violet-500/30 rounded-xl p-6 text-center">
+            <div class="text-3xl font-extrabold bg-gradient-to-r from-[#c084fc] via-[#60a5fa] to-[#34d399] bg-clip-text text-transparent font-mono mb-3">04</div>
+            <p class="text-[#cbd5e1] text-sm sm:text-base">Перевірте, що посилання відкривається й веде саме на ваш проєкт.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- СЛАЙД 13: Живий макет готової сторінки -->
+      <section class="slide flex-col justify-center h-full relative z-10" data-slide="13">
+        <div class="mb-4">
+          <div class="flex items-center gap-2 mb-1">
+            <span class="px-2.5 py-0.5 rounded-md bg-emerald-500/20 border border-emerald-400/30 text-emerald-300 text-xs font-bold uppercase">Live Preview</span>
+            <h2 class="text-xl sm:text-3xl font-bold text-[#f1f5f9]">Як має виглядати готова сторінка</h2>
+          </div>
+          <p class="text-slate-400 text-xs sm:text-sm">Наведіть курсор на фото (ліворуч) та на 4-слайдову карусель (праворуч), щоб побачити реальну роботу CSS:</p>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-12 gap-5 items-stretch">
+          <!-- Ліва колонка: Hover grayscale -> color -->
+          <div class="md:col-span-5 flex flex-col">
+            <div class="demo-photo-box cursor-pointer flex-1 flex flex-col">
+              <div class="demo-photo-art h-[196px] flex flex-col items-center justify-center p-4 text-center">
+                <i class="fa-solid fa-camera-retro text-4xl text-white drop-shadow mb-2"></i>
+                <span class="text-sm font-bold text-white drop-shadow">Наведи курсор на мене</span>
+                <span class="text-[11px] font-mono text-white/90 bg-black/35 px-2 py-0.5 rounded mt-1">grayscale(100%) → grayscale(0%)</span>
+              </div>
+              <div class="p-3 bg-[#060812] border-t border-violet-500/25 flex items-center justify-between text-xs">
+                <span class="font-semibold text-[#f1f5f9]">Рівень 1 • Hover-ефект</span>
+                <span class="font-mono text-[#c084fc]">transition: 0.5s</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Права колонка: Жива 4-слайдова CSS-карусель -->
+          <div class="md:col-span-7 flex flex-col">
+            <div class="demo-slider cursor-pointer">
+              <div class="demo-slide-item">
+                <div class="bg-[#060812]/80 border border-violet-400/40 rounded-lg px-3 py-2 self-start backdrop-blur-sm">
+                  <div class="text-xs font-bold text-[#f1f5f9]">Слайд 1 • Космічний ШІ-арт</div>
+                  <div class="text-[10px] font-mono text-[#c084fc]">animation-delay: 0s</div>
+                </div>
+              </div>
+              <div class="demo-slide-item">
+                <div class="bg-[#060812]/80 border border-blue-400/40 rounded-lg px-3 py-2 self-start backdrop-blur-sm">
+                  <div class="text-xs font-bold text-[#f1f5f9]">Слайд 2 • Неоновий кіберпанк</div>
+                  <div class="text-[10px] font-mono text-[#60a5fa]">animation-delay: 3s</div>
+                </div>
+              </div>
+              <div class="demo-slide-item">
+                <div class="bg-[#060812]/80 border border-emerald-400/40 rounded-lg px-3 py-2 self-start backdrop-blur-sm">
+                  <div class="text-xs font-bold text-[#f1f5f9]">Слайд 3 • Смарагдовий ліс</div>
+                  <div class="text-[10px] font-mono text-[#34d399]">animation-delay: 6s</div>
+                </div>
+              </div>
+              <div class="demo-slide-item">
+                <div class="bg-[#060812]/80 border border-violet-400/40 rounded-lg px-3 py-2 self-start backdrop-blur-sm">
+                  <div class="text-xs font-bold text-[#f1f5f9]">Слайд 4 • Північне сяйво</div>
+                  <div class="text-[10px] font-mono text-[#c084fc]">animation-delay: 9s</div>
+                </div>
+              </div>
+            </div>
+            <div class="mt-2.5 px-3 py-2 rounded-lg bg-[#060812] border border-blue-500/25 flex flex-wrap items-center justify-between gap-2 text-xs">
+              <span class="font-semibold text-[#f1f5f9]">Рівень 3 • 4-слайдова карусель (12s)</span>
+              <span class="font-mono text-[#34d399]">:hover → pause + glow</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+    </div>
+  </main>
+
+  <!-- Нижня панель навігації -->
+  <footer class="w-full max-w-6xl mx-auto px-4 sm:px-6 pb-6 pt-2 flex items-center justify-between gap-4">
+    <button id="prevBtn" onclick="changeSlide(-1)" class="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-[#0d1124] hover:bg-violet-500/20 disabled:opacity-40 disabled:cursor-not-allowed text-[#f1f5f9] font-semibold text-sm sm:text-base border border-violet-500/35 transition cursor-pointer">
+      <i class="fa-solid fa-arrow-left text-violet-300"></i> Назад
+    </button>
+
+    <div id="dotsContainer" class="hidden md:flex items-center gap-2"></div>
+
+    <button id="nextBtn" onclick="changeSlide(1)" class="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-gradient-to-r from-[#8b5cf6] via-[#3b82f6] to-[#10b981] hover:opacity-90 disabled:opacity-40 disabled:cursor-not-allowed text-white font-semibold text-sm sm:text-base transition cursor-pointer shadow-lg shadow-violet-500/25">
+      Далі <i class="fa-solid fa-arrow-right"></i>
+    </button>
+  </footer>
+
+  <!-- Toast-сповіщення про копіювання -->
+  <div id="toast" class="fixed bottom-20 left-1/2 -translate-x-1/2 bg-[#060812] border border-emerald-400/50 text-emerald-300 font-semibold text-sm px-4 py-2.5 rounded-xl shadow-xl flex items-center gap-2 opacity-0 pointer-events-none transition-all duration-300 z-50">
+    <i class="fa-solid fa-circle-check"></i> Код успішно скопійовано!
+  </div>
+
+  <script>
+    const slides = document.querySelectorAll('.slide');
+    const totalSlides = slides.length;
+    const prevBtn = document.getElementById('prevBtn');
+    const nextBtn = document.getElementById('nextBtn');
+    const slideCounter = document.getElementById('slideCounter');
+    const progressBar = document.getElementById('progressBar');
+    const dotsContainer = document.getElementById('dotsContainer');
+    const toast = document.getElementById('toast');
+
+    let currentSlide = 0;
+
+    // Клікабельні крапки-індикатори
+    for (let i = 0; i < totalSlides; i++) {
+      const dot = document.createElement('button');
+      dot.className = 'w-2.5 h-2.5 rounded-full transition-all duration-300 cursor-pointer';
+      dot.setAttribute('aria-label', `Перейти до слайда ${i + 1}`);
+      dot.addEventListener('click', () => goToSlide(i));
+      dotsContainer.appendChild(dot);
+    }
+
+    const dots = dotsContainer.querySelectorAll('button');
+
+    function updateUI() {
+      slides.forEach((slide, index) => {
+        slide.classList.toggle('active', index === currentSlide);
+      });
+
+      slideCounter.textContent = `${currentSlide + 1} / ${totalSlides}`;
+      progressBar.style.width = `${((currentSlide + 1) / totalSlides) * 100}%`;
+
+      prevBtn.disabled = currentSlide === 0;
+      nextBtn.disabled = currentSlide === totalSlides - 1;
+
+      dots.forEach((dot, index) => {
+        if (index === currentSlide) {
+          dot.className = 'w-7 h-2.5 rounded-full bg-gradient-to-r from-[#8b5cf6] via-[#3b82f6] to-[#10b981] transition-all duration-300 cursor-pointer';
+        } else {
+          dot.className = 'w-2.5 h-2.5 rounded-full bg-slate-700 hover:bg-blue-400/70 transition-all duration-300 cursor-pointer';
+        }
+      });
+    }
+
+    function changeSlide(direction) {
+      const next = currentSlide + direction;
+      if (next >= 0 && next < totalSlides) {
+        currentSlide = next;
+        updateUI();
+      }
+    }
+
+    function goToSlide(index) {
+      currentSlide = index;
+      updateUI();
+    }
+
+    // Навігація з клавіатури
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowRight') changeSlide(1);
+      if (e.key === 'ArrowLeft') changeSlide(-1);
+    });
+
+    // Копіювання коду через execCommand
+    function copyCode(button) {
+      const codeBlock = button.closest('.code-card').querySelector('pre code');
+      const text = codeBlock.innerText;
+
+      const textarea = document.createElement('textarea');
+      textarea.value = text;
+      textarea.style.position = 'fixed';
+      textarea.style.opacity = '0';
+      document.body.appendChild(textarea);
+      textarea.select();
+
+      try {
+        document.execCommand('copy');
+        showToast();
+
+        const span = button.querySelector('span');
+        const originalText = span.textContent;
+        span.textContent = 'Скопійовано!';
+        button.classList.add('text-emerald-300', 'border-emerald-400/60');
+
+        setTimeout(() => {
+          span.textContent = originalText;
+          button.classList.remove('text-emerald-300', 'border-emerald-400/60');
+        }, 1800);
+      } catch (err) {
+        console.error('Помилка копіювання:', err);
+      } finally {
+        document.body.removeChild(textarea);
+      }
+    }
+
+    let toastTimeout;
+    function showToast() {
+      clearTimeout(toastTimeout);
+      toast.classList.remove('opacity-0', 'pointer-events-none');
+      toast.classList.add('opacity-100');
+      toastTimeout = setTimeout(() => {
+        toast.classList.remove('opacity-100');
+        toast.classList.add('opacity-0', 'pointer-events-none');
+      }, 2000);
+    }
+
+    updateUI();
+  </script>
+</body>
+</html>
